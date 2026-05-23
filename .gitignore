@@ -1,0 +1,31 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Caches and state files
+.cache/
+
+# Google API Credentials (DO NOT COMMIT SECRETS)
+credentials.json
+token.json
+.env
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# macOS system files
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Local development files
+test_attachments/
+test_out.png

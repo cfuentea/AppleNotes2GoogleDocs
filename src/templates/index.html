@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apple Notes a Google Docs - Web Migrator</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Canvas Confetti CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #020617 100%);
+            --glass-bg: rgba(30, 41, 59, 0.45);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-cyan: #06b6d4;
+            --accent-purple: #a855f7;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-rose: #f43f5e;
+            --shadow-premium: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        header {
+            padding: 2rem 4rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--glass-border);
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+        }
+
+        header h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(to right, var(--accent-cyan), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            flex-grow: 1;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: var(--shadow-premium);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            box-shadow: 0 20px 40px -15px rgba(168, 85, 247, 0.15);
+        }
+
+        .card-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 0.75rem;
+        }
+
+        /* 1. Diagnostics Panel Styles */
+        .diagnostic-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.75rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .diagnostic-left {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .diagnostic-left .title {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .diagnostic-left .details {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .badge {
+            padding: 0.35rem 0.75rem;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-success {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-emerald);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+        }
+
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--accent-amber);
+            border: 1px solid rgba(245, 158, 11, 0.25);
+        }
+
+        .badge-error {
+            background: rgba(244, 63, 94, 0.15);
+            color: var(--accent-rose);
+            border: 1px solid rgba(244, 63, 94, 0.25);
+        }
+
+        .badge-pending {
+            background: rgba(148, 163, 184, 0.1);
+            color: var(--text-secondary);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+
+        /* 2. File Upload Box */
+        .upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.01);
+            cursor: pointer;
+            transition: border-color 0.3s ease, background 0.3s ease;
+            margin-top: 1rem;
+        }
+
+        .upload-area:hover, .upload-area.dragover {
+            border-color: var(--accent-cyan);
+            background: rgba(6, 182, 212, 0.05);
+        }
+
+        .upload-area p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+        }
+
+        .upload-area input {
+            display: none;
+        }
+
+        /* 3. Google Connection Card */
+        .auth-status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            margin-bottom: 1rem;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+            color: white;
+            box-shadow: 0 4px 15px rgba(168, 85, 247, 0.3);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(168, 85, 247, 0.5);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .form-group label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .form-input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 0.75rem 1rem;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-input:focus {
+            border-color: var(--accent-purple);
+        }
+
+        /* 4. Progress Charts & Controller */
+        .progress-section {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin: 1.5rem 0;
+            gap: 1rem;
+        }
+
+        .chart-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .radial-progress {
+            position: relative;
+            width: 120px;
+            height: 120px;
+        }
+
+        .radial-progress svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .radial-progress circle {
+            fill: none;
+            stroke-width: 10;
+            stroke-linecap: round;
+        }
+
+        .radial-progress circle.bg {
+            stroke: rgba(255, 255, 255, 0.05);
+        }
+
+        .radial-progress circle.progress {
+            stroke-dasharray: 314;
+            stroke-dashoffset: 314; /* 314 is 100% */
+            transition: stroke-dashoffset 0.8s ease;
+        }
+
+        .radial-progress.cyan circle.progress {
+            stroke: var(--accent-cyan);
+        }
+
+        .radial-progress.purple circle.progress {
+            stroke: var(--accent-purple);
+        }
+
+        .radial-progress .percentage {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .chart-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        /* 5. Terminal Console */
+        .console-container {
+            margin-top: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(2, 6, 23, 0.8);
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.8);
+            padding: 1rem;
+        }
+
+        .console-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 0.5rem;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .console-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-rose);
+        }
+
+        .console-dot.green {
+            background: var(--accent-emerald);
+        }
+
+        .console-logs {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.8rem;
+            height: 120px;
+            overflow-y: auto;
+            color: #38bdf8;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            scroll-behavior: smooth;
+        }
+
+        /* 6. Directory / Search Grid */
+        .full-span {
+            grid-column: 1 / span 2;
+        }
+
+        @media (max-width: 1024px) {
+            .full-span {
+                grid-column: 1;
+            }
+        }
+
+        .search-bar-container {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .search-bar-container .form-input {
+            flex-grow: 1;
+        }
+
+        .notes-grid {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .table-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            align-items: center;
+            font-size: 0.85rem;
+        }
+
+        .table-row.header {
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: rgba(255, 255, 255, 0.02);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            backdrop-filter: blur(10px);
+        }
+
+        .table-row:last-child {
+            border-bottom: none;
+        }
+
+        .folder-tag {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(168, 85, 247, 0.15);
+            color: #d8b4fe;
+            border: 1px solid rgba(168, 85, 247, 0.25);
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .attachment-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            color: var(--accent-cyan);
+            font-weight: 600;
+        }
+
+        .status-cell {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-dot.pendente {
+            background: var(--text-secondary);
+        }
+
+        .status-dot.migrando {
+            background: var(--accent-cyan);
+            box-shadow: 0 0 8px var(--accent-cyan);
+            animation: pulse 1s infinite alternate;
+        }
+
+        .status-dot.migrado {
+            background: var(--accent-emerald);
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+
+        /* Success Overlay */
+        .success-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(2, 6, 23, 0.85);
+            backdrop-filter: blur(20px);
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .success-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .success-card {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            box-shadow: 0 0 50px rgba(16, 185, 129, 0.15);
+            padding: 3rem;
+            border-radius: 24px;
+            text-align: center;
+            max-width: 500px;
+            transform: scale(0.9);
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .success-overlay.active .success-card {
+            transform: scale(1);
+        }
+
+        .success-icon {
+            font-size: 4rem;
+            color: var(--accent-emerald);
+            margin-bottom: 1.5rem;
+        }
+
+        .success-card h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .success-card p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.5;
+            margin-bottom: 2rem;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            border-top: 1px solid rgba(255, 255, 255, 0.03);
+            margin-top: auto;
+        }
+
+        /* Credentials Setup Tabs */
+        .cred-tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 0.5rem;
+        }
+        .cred-tab {
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            color: var(--text-secondary);
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        .cred-tab.active {
+            background: rgba(6, 182, 212, 0.15);
+            color: var(--accent-cyan);
+            border-color: rgba(6, 182, 212, 0.3);
+        }
+        .cred-form-box {
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-top: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .tutorial-steps {
+            background: rgba(6, 182, 212, 0.03);
+            border: 1px dashed rgba(6, 182, 212, 0.15);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-top: 0.75rem;
+            font-size: 0.78rem;
+            line-height: 1.5;
+            color: var(--text-secondary);
+            text-align: left;
+        }
+        .tutorial-steps ol {
+            padding-left: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+        .tutorial-steps a {
+            color: var(--accent-cyan);
+            text-decoration: underline;
+        }
+
+        /* Note Viewer Drawer */
+        .drawer {
+            position: fixed;
+            top: 0;
+            right: -500px; /* Hidden by default */
+            width: 500px;
+            height: 100vh;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border-left: 1px solid var(--glass-border);
+            box-shadow: -10px 0 30px rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            transition: right 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .drawer.open {
+            right: 0;
+        }
+
+        .drawer-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .drawer-header h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 380px;
+        }
+
+        .drawer-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: color 0.2s, background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+        }
+
+        .drawer-close:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .drawer-content {
+            padding: 1.5rem;
+            overflow-y: auto;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .drawer-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 12px;
+            padding: 1rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .drawer-meta div {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .drawer-meta span.label {
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .drawer-meta span.value {
+            color: var(--text-primary);
+        }
+
+        .drawer-body {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #e2e8f0;
+        }
+
+        /* Format Apple Notes styling inside the drawer */
+        .drawer-body p, .drawer-body div {
+            margin-bottom: 0.8rem;
+        }
+
+        .drawer-body h1, .drawer-body h2, .drawer-body h3 {
+            font-family: 'Outfit', sans-serif;
+            color: var(--text-primary);
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .drawer-body h1 { font-size: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.4rem; }
+        .drawer-body h2 { font-size: 1.25rem; }
+        .drawer-body h3 { font-size: 1.1rem; }
+
+        .drawer-body img {
+            max-width: 100%;
+            border-radius: 10px;
+            margin: 1rem 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .drawer-body ul, .drawer-body ol {
+            margin-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .drawer-body li {
+            margin-bottom: 0.4rem;
+        }
+
+        .drawer-body a {
+            color: var(--accent-cyan);
+            text-decoration: underline;
+        }
+
+        .drawer-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 999;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .drawer-backdrop.open {
+            display: block;
+            opacity: 1;
+        }
+
+        .attachment-preview-box {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            margin: 0.5rem 0;
+            transition: background 0.2s, border 0.2s;
+            text-decoration: none;
+        }
+
+        .attachment-preview-box:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(6, 182, 212, 0.3);
+        }
+
+        .attachment-preview-box .icon {
+            font-size: 1.5rem;
+            color: var(--accent-cyan);
+        }
+
+        .attachment-preview-box .details {
+            display: flex;
+            flex-direction: column;
+            font-size: 0.8rem;
+            text-align: left;
+        }
+
+        .attachment-preview-box .filename {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .table-row.note-item {
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+
+        .table-row.note-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            transform: translateX(4px);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🍏 Apple Notes a 📁 Google Docs Migrator</h1>
+        <div id="connection_badge" class="badge badge-pending">Desconectado de Google</div>
+    </header>
+
+    <div class="container">
+        
+        <!-- Diagnostic Card -->
+        <div class="card">
+            <div class="card-title">
+                <span>🔍 Diagnóstico del Entorno Local</span>
+            </div>
+            
+            <div id="diag-os" class="diagnostic-item">
+                <div class="diagnostic-left">
+                    <span class="title">Sistema Operativo</span>
+                    <span class="details" id="diag-os-details">Darwin Check</span>
+                </div>
+                <span class="badge badge-pending" id="diag-os-badge">Verificando</span>
+            </div>
+
+            <div id="diag-venv" class="diagnostic-item">
+                <div class="diagnostic-left">
+                    <span class="title">Entorno Virtual Python</span>
+                    <span class="details" id="diag-venv-details">Virtualenv Check</span>
+                </div>
+                <span class="badge badge-pending" id="diag-venv-badge">Verificando</span>
+            </div>
+
+            <div id="diag-notes" class="diagnostic-item">
+                <div class="diagnostic-left">
+                    <span class="title">Acceso a Apple Notes</span>
+                    <span class="details" id="diag-notes-details">JXA Database Check</span>
+                </div>
+                <span class="badge badge-pending" id="diag-notes-badge">Verificando</span>
+            </div>
+
+            <div id="diag-creds" class="diagnostic-item">
+                <div class="diagnostic-left">
+                    <span class="title">Credenciales de Google</span>
+                    <span class="details" id="diag-creds-details">credentials.json Check</span>
+                </div>
+                <span class="badge badge-pending" id="diag-creds-badge">Verificando</span>
+            </div>
+
+            <!-- Credentials Setup Container (shows only if credentials.json is missing) -->
+            <div id="credentials_setup_container" style="display: none; margin-top: 1rem;">
+                <div class="cred-tabs">
+                    <div id="cred_tab_upload" class="cred-tab active" onclick="toggleCredentialsMode('upload')">📁 Subir JSON</div>
+                    <div id="cred_tab_create" class="cred-tab" onclick="toggleCredentialsMode('create')">🛠️ Ingresar Valores</div>
+                </div>
+
+                <!-- Option A: Drag & Drop Upload Box -->
+                <div id="upload_box" class="upload-area" onclick="document.getElementById('cred_file_input').click()">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--accent-cyan); margin-bottom: 0.5rem;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                    <h4>Arrastra o haz clic para subir <code>credentials.json</code></h4>
+                    <p>Sube el archivo descargado directamente de Google Cloud Console</p>
+                    <input type="file" id="cred_file_input" accept=".json" onchange="uploadCredentialsFile(this.files[0])" style="display:none;">
+                </div>
+
+                <!-- Option B: Value Form Input Creator -->
+                <div id="create_credentials_form_box" class="cred-form-box" style="display: none;">
+                    <div class="form-group" style="margin-top:0;">
+                        <label for="cred_client_id_input">Google Client ID (ID de Cliente)</label>
+                        <input type="text" id="cred_client_id_input" class="form-input" placeholder="Ej. 123456-abcdef.apps.googleusercontent.com">
+                    </div>
+                    <div class="form-group" style="margin-top:0;">
+                        <label for="cred_client_secret_input">Google Client Secret (Secreto del Cliente)</label>
+                        <input type="password" id="cred_client_secret_input" class="form-input" placeholder="Ej. GOCSPX-abc123xyz">
+                    </div>
+                    <div class="form-group" style="margin-top:0; display:none;">
+                        <label for="cred_project_id_input">Project ID (Opcional)</label>
+                        <input type="text" id="cred_project_id_input" class="form-input" value="applenotesmigrator">
+                    </div>
+                    <button class="btn btn-primary" onclick="createCredentialsFromValues()" style="width: 100%; margin-top: 0.5rem;">Generar y Guardar credentials.json ⚙️</button>
+                </div>
+
+                <!-- Visual Step-by-Step Tutorial -->
+                <div class="tutorial-steps">
+                    <span style="font-weight:700; color: var(--accent-cyan); display:block; margin-bottom:0.4rem;">🔑 ¿Cómo obtener el Client ID y Client Secret? (Guía de 2 Minutos)</span>
+                    <ol>
+                        <li>Entra a la <a href="https://console.cloud.google.com/" target="_blank">Google Cloud Console</a> y crea un proyecto.</li>
+                        <li>Busca y habilita la API <b>Google Drive API</b>.</li>
+                        <li>Ve a <b>OAuth Consent Screen</b> (Pantalla de Consentimiento):
+                            <ul>
+                                <li>Selecciona tipo <b>Externo (External)</b>.</li>
+                                <li>Ingresa tu correo y datos básicos.</li>
+                                <li>En la pestaña <b>Test Users</b> (Usuarios de prueba), <b>¡agrega tu propio correo electrónico de Gmail!</b> (Obligatorio en modo de prueba).</li>
+                            </ul>
+                        </li>
+                        <li>Ve a <b>Credentials (Credenciales)</b> > <b>Create Credentials (Crear)</b> > <b>OAuth Client ID</b>.</li>
+                        <li>Selecciona tipo de aplicación: <b>Desktop Application (Aplicación de escritorio)</b> y haz clic en Crear.</li>
+                        <li>Copia el <b>Client ID</b> y el <b>Client Secret</b> generados y pégalos en la pestaña "Ingresar Valores" de arriba. ¡Nosotros armaremos el JSON por ti!</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <!-- Google Drive Auth Settings -->
+        <div class="card">
+            <div class="card-title">
+                <span>🔑 Conexión y Configuración de Destino</span>
+            </div>
+            
+            <div class="auth-status-bar">
+                <div>
+                    <h4 id="auth_account_email">Sin autenticar con Google</h4>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem;">Se requiere autorización OAuth 2.0</p>
+                </div>
+                <button id="btn_auth_google" class="btn btn-primary" onclick="startGoogleAuth()" disabled>Conectar</button>
+            </div>
+
+            <div class="form-group">
+                <label for="drive_folder_input">Carpeta raíz en Google Drive / Local</label>
+                <input type="text" id="drive_folder_input" class="form-input" value="exports" placeholder="Ej. exports">
+            </div>
+            
+            <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 1rem; line-height: 1.4;">
+                💡 <b>Conversión Cronológica Doble:</b> Exportaremos localmente a Markdown y luego subiremos a Google Docs en Drive. Se organizarán cronológicamente prefijando `YYYY-MM-DD - [Título]` y moviendo adjuntos a un subdirectorio limpio `Adjuntos/`.
+            </p>
+        </div>
+
+        <!-- Progress Controllers & Charts -->
+        <div class="card full-span">
+            <div class="card-title">
+                <span>🚀 Consola de Control de Migración</span>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                <div style="display: flex; gap: 0.75rem;">
+                    <button id="btn_export_notes" class="btn btn-secondary" onclick="exportNotesJXA()">Detectar y Respaldar Notas</button>
+                    <button id="btn_start_migrate" class="btn btn-primary" onclick="startMigration()" disabled>Iniciar Migración 🎉</button>
+                    <button id="btn_pause_migrate" class="btn btn-secondary" onclick="pauseMigration()" style="display: none;">Pausar</button>
+                    <button id="btn_reset_migrate" class="btn btn-secondary" onclick="resetMigration()">Restablecer</button>
+                </div>
+                
+                <div id="migration_progress_text" style="font-weight: 600; font-size: 0.95rem;"></div>
+            </div>
+
+            <!-- Export Progress Indicator -->
+            <div id="export_progress_bar_container" style="display: none; margin-top: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.5rem; color: var(--accent-cyan);">
+                    <span id="export_progress_note">Extrayendo notas desde Apple Notes...</span>
+                    <span id="export_progress_percent">0%</span>
+                </div>
+                <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.05); border-radius: 5px; overflow: hidden;">
+                    <div id="export_progress_bar" style="width: 0%; height: 100%; background: var(--accent-cyan); transition: width 0.3s ease;"></div>
+                </div>
+                
+                <!-- Advanced Stats Row -->
+                <div id="export_stats_row" style="display: flex; justify-content: space-between; gap: 1rem; margin-top: 1rem; font-size: 0.8rem; border-top: 1px solid rgba(255, 255, 255, 0.05); padding-top: 0.75rem; flex-wrap: wrap;">
+                    <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                        <span style="color: var(--text-secondary);">Tiempo Transcurrido</span>
+                        <span id="export_stat_elapsed" style="font-weight: 700; color: var(--text-primary);">0.0s</span>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                        <span style="color: var(--text-secondary);">Promedio por Nota</span>
+                        <span id="export_stat_avg" style="font-weight: 700; color: var(--accent-cyan);">0.000s</span>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 0.25rem; flex-grow: 1; min-width: 150px;">
+                        <span style="color: var(--text-secondary);">Nota más Lenta (Cuello de Botella)</span>
+                        <span id="export_stat_slowest" style="font-weight: 700; color: var(--accent-rose); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 300px;">Ninguna (0.00s)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Migration Progress Charts -->
+            <div class="progress-section">
+                
+                <div class="chart-container">
+                    <div class="radial-progress cyan" id="notes_chart">
+                        <svg>
+                            <circle class="bg" cx="60" cy="60" r="50"></circle>
+                            <circle class="progress" cx="60" cy="60" r="50" id="notes_progress_circle"></circle>
+                        </svg>
+                        <div class="percentage" id="notes_progress_percent_txt">0%</div>
+                    </div>
+                    <span class="chart-label">Notas Migradas</span>
+                    <span class="details" style="font-size: 0.75rem; color: var(--text-secondary);" id="notes_chart_details">0 / 0</span>
+                </div>
+
+                <div class="chart-container">
+                    <div class="radial-progress purple" id="attachments_chart">
+                        <svg>
+                            <circle class="bg" cx="60" cy="60" r="50"></circle>
+                            <circle class="progress" cx="60" cy="60" r="50" id="attachments_progress_circle"></circle>
+                        </svg>
+                        <div class="percentage" id="attachments_progress_percent_txt">0%</div>
+                    </div>
+                    <span class="chart-label">Adjuntos Subidos</span>
+                    <span class="details" style="font-size: 0.75rem; color: var(--text-secondary);" id="attachments_chart_details">0 / 0</span>
+                </div>
+
+            </div>
+
+            <!-- Terminal Console logs -->
+            <div class="console-container">
+                <div class="console-header">
+                    <div class="console-dot" id="console_running_dot"></div>
+                    <span>Terminal de Actividad en Tiempo Real</span>
+                </div>
+                <div class="console-logs" id="console_logs_box">
+                    <div>Consola inactiva. Esperando comandos...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notes Preview Directory -->
+        <div class="card full-span">
+            <div class="card-title">
+                <span>📁 Directorio de Notas Detectadas en macOS</span>
+            </div>
+
+            <div class="search-bar-container">
+                <input type="text" id="notes_search_input" class="form-input" placeholder="Buscar por título de nota o nombre de carpeta..." oninput="filterNotesList()">
+            </div>
+
+            <div class="notes-grid">
+                <div class="table-row header">
+                    <span>Título de la Nota</span>
+                    <span>Carpeta Origen</span>
+                    <span>Adjuntos</span>
+                    <span>Estado en Drive</span>
+                </div>
+                <div id="notes_table_body">
+                    <div class="table-row" style="grid-template-columns: 1fr; text-align: center; color: var(--text-secondary);">
+                        <span>No se han detectado notas aún. Haz clic en "Detectar y Respaldar Notas" para escanear tu sistema.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Drawer Backdrop -->
+    <div class="drawer-backdrop" id="drawer_backdrop" onclick="closeNoteDrawer()"></div>
+    <!-- Slide-in Note Viewer Drawer -->
+    <div class="drawer" id="note_drawer">
+        <div class="drawer-header">
+            <h3 id="drawer_note_title">Título de la Nota</h3>
+            <button class="drawer-close" onclick="closeNoteDrawer()">&times;</button>
+        </div>
+        <div class="drawer-content">
+            <div class="drawer-meta">
+                <div>
+                    <span class="label">Carpeta Origen:</span>
+                    <span class="value" id="drawer_note_folder">General</span>
+                </div>
+                <div>
+                    <span class="label">Fecha Creación:</span>
+                    <span class="value" id="drawer_note_created">-</span>
+                </div>
+                <div>
+                    <span class="label">Fecha Modificación:</span>
+                    <span class="value" id="drawer_note_modified">-</span>
+                </div>
+            </div>
+            <div class="drawer-body" id="drawer_note_body">
+                <!-- Note HTML content will render here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Complete Overlay -->
+    <div class="success-overlay" id="success_overlay_panel">
+        <div class="success-card">
+            <div class="success-icon">🏆</div>
+            <h2>¡Migración Completada!</h2>
+            <p id="success_overlay_summary">Tus notas de Apple Notes y sus respectivos archivos PDF y de imagen se han exportado localmente y convertido de forma nativa e interactiva a Google Docs en Google Drive.</p>
+            <button class="btn btn-primary" onclick="closeSuccessOverlay()">Excelente</button>
+        </div>
+    </div>
+
+    <footer>
+        Apple Notes a Google Docs Web Migrator &copy; 2026. Local local-application. Diseñado bajo estándares premium.
+    </footer>
+
+    <script>
+        let allNotesCached = [];
+        let pollingInterval = null;
+        let isMigrationRunning = false;
+        let wasSuccessOverlayShown = false;
+
+        // Run diagnostics immediately on page load
+        document.addEventListener("DOMContentLoaded", () => {
+            runDiagnostics();
+            checkGoogleStatus();
+            loadNotesList();
+            startPollingMigrationStatus();
+        });
+
+        // 1. Diagnostics Runner
+        async function runDiagnostics() {
+            try {
+                const response = await fetch("/api/diagnostics");
+                const data = await response.json();
+                
+                // OS
+                updateDiagnosticItem("diag-os", data.os_darwin);
+                // Venv
+                updateDiagnosticItem("diag-venv", data.python_env);
+                // Notes JXA
+                updateDiagnosticItem("diag-notes", data.apple_notes_access);
+                // Google Creds
+                updateDiagnosticItem("diag-creds", data.google_credentials);
+
+                // If credentials file is missing, show credentials setup tabs container
+                if (data.google_credentials && data.google_credentials.status === "failed") {
+                    document.getElementById("credentials_setup_container").style.display = "block";
+                } else {
+                    document.getElementById("credentials_setup_container").style.display = "none";
+                }
+            } catch (err) {
+                console.error("Fallo al conectar con la API de diagnóstico:", err);
+            }
+        }
+
+        function updateDiagnosticItem(id, item) {
+            const row = document.getElementById(id);
+            if (!row) return;
+            const badge = row.querySelector(".badge");
+            const details = row.querySelector(".details");
+
+            details.innerText = item.details || "";
+            badge.innerText = item.status === "success" ? "Verificado" : (item.status === "warning" ? "Advertencia" : "Fallo");
+            badge.className = `badge badge-${item.status === "success" ? "success" : (item.status === "warning" ? "warning" : "error")}`;
+        }
+
+        // Upload Credentials Handler
+        async function uploadCredentialsFile(file) {
+            if (!file) return;
+            const formData = new FormData();
+            formData.append("file", file);
+
+            try {
+                const response = await fetch("/api/google/upload-credentials", {
+                    method: "POST",
+                    body: formData
+                });
+                const data = await response.json();
+                if (data.status === "success") {
+                    addLogConsole("SISTEMA: credentials.json subido correctamente.");
+                    runDiagnostics();
+                    checkGoogleStatus();
+                } else {
+                    alert("Fallo al subir el archivo: " + data.message);
+                }
+            } catch (err) {
+                alert("Error al conectar con el servidor: " + err.message);
+            }
+        }
+
+        // Create Credentials from Values Handler
+        async function createCredentialsFromValues() {
+            const clientId = document.getElementById("cred_client_id_input").value.trim();
+            const clientSecret = document.getElementById("cred_client_secret_input").value.trim();
+            const projectId = document.getElementById("cred_project_id_input").value.trim() || "applenotesmigrator";
+
+            if (!clientId || !clientSecret) {
+                alert("Por favor, ingresa tanto el Client ID como el Client Secret.");
+                return;
+            }
+
+            try {
+                const response = await fetch("/api/google/create-credentials", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        client_id: clientId,
+                        client_secret: clientSecret,
+                        project_id: projectId
+                    })
+                });
+                const data = await response.json();
+                if (data.status === "success") {
+                    addLogConsole("SISTEMA: Archivo credentials.json creado con éxito a partir de tus valores.");
+                    // Fire a brief confetti pop
+                    confetti({
+                        particleCount: 50,
+                        spread: 50,
+                        origin: { y: 0.6 }
+                    });
+                    runDiagnostics();
+                    checkGoogleStatus();
+                } else {
+                    alert("Fallo al crear las credenciales: " + data.message);
+                }
+            } catch (err) {
+                alert("Error al conectar con el servidor: " + err.message);
+            }
+        }
+
+        // Toggle Credentials Setup Mode
+        function toggleCredentialsMode(mode) {
+            const tabUpload = document.getElementById("cred_tab_upload");
+            const tabCreate = document.getElementById("cred_tab_create");
+            const areaUpload = document.getElementById("upload_box");
+            const areaCreate = document.getElementById("create_credentials_form_box");
+
+            if (mode === 'upload') {
+                tabUpload.classList.add("active");
+                tabCreate.classList.remove("active");
+                areaUpload.style.display = "block";
+                areaCreate.style.display = "none";
+            } else {
+                tabUpload.classList.remove("active");
+                tabCreate.classList.add("active");
+                areaUpload.style.display = "none";
+                areaCreate.style.display = "block";
+            }
+        }
+
+        // 2. Google OAuth Control
+        async function checkGoogleStatus() {
+            try {
+                const response = await fetch("/api/google/status");
+                const data = await response.json();
+                
+                const btnAuth = document.getElementById("btn_auth_google");
+                const accountEmail = document.getElementById("auth_account_email");
+                const connectionBadge = document.getElementById("connection_badge");
+                const btnStartMigrate = document.getElementById("btn_start_migrate");
+
+                if (!data.has_credentials_json) {
+                    btnAuth.disabled = true;
+                    btnAuth.innerText = "Falta credentials.json";
+                    accountEmail.innerText = "Falta el archivo credentials.json de Google Cloud";
+                    connectionBadge.innerText = "Configuración pendiente";
+                    connectionBadge.className = "badge badge-warning";
+                    return;
+                }
+
+                btnAuth.disabled = false;
+
+                if (data.is_authenticated) {
+                    btnAuth.innerText = "Conectado";
+                    btnAuth.className = "btn btn-secondary";
+                    btnAuth.disabled = true;
+                    accountEmail.innerText = `Conectado como: ${data.email}`;
+                    connectionBadge.innerText = "Conectado con Google";
+                    connectionBadge.className = "badge badge-success";
+                    btnStartMigrate.disabled = false;
+                } else {
+                    btnAuth.innerText = "Conectar";
+                    btnAuth.className = "btn btn-primary";
+                    accountEmail.innerText = "Desconectado de Google Drive";
+                    connectionBadge.innerText = "Desconectado";
+                    connectionBadge.className = "badge badge-error";
+                    btnStartMigrate.disabled = true;
+                }
+            } catch (err) {
+                console.error("Error al comprobar estado de Google:", err);
+            }
+        }
+
+        async function startGoogleAuth() {
+            try {
+                addLogConsole("AUTENTICACIÓN: Abriendo pestaña del navegador para autorización OAuth 2.0...");
+                const response = await fetch("/api/google/auth", { method: "POST" });
+                const data = await response.json();
+                
+                // Poll Google Status until authenticated
+                let attempts = 0;
+                const authPoller = setInterval(async () => {
+                    attempts++;
+                    const checkResponse = await fetch("/api/google/status");
+                    const checkData = await checkResponse.json();
+                    if (checkData.is_authenticated) {
+                        clearInterval(authPoller);
+                        // Trigger confetti on successful OAuth!
+                        confetti({
+                            particleCount: 80,
+                            spread: 60,
+                            origin: { y: 0.6 }
+                        });
+                        addLogConsole("AUTENTICACIÓN: ¡Conexión con Google Drive exitosa!");
+                        checkGoogleStatus();
+                    }
+                    if (attempts > 120) { // Limit to 2 minutes
+                        clearInterval(authPoller);
+                        addLogConsole("AUTENTICACIÓN: Límite de tiempo excedido.");
+                    }
+                }, 1000);
+            } catch (err) {
+                addLogConsole("AUTENTICACIÓN ERROR: " + err.message);
+            }
+        }
+
+        // 3. JXA Notes Export
+        async function exportNotesJXA() {
+            try {
+                document.getElementById("btn_export_notes").disabled = true;
+                document.getElementById("export_progress_bar_container").style.display = "block";
+                
+                const response = await fetch("/api/notes/export", { method: "POST" });
+                const data = await response.json();
+                
+                addLogConsole("EXPORTADOR JXA: Iniciando escaneo del sistema Apple Notes...");
+
+                // Poll progress of JXA
+                const progressPoller = setInterval(async () => {
+                    const statusResp = await fetch("/api/notes/export/status");
+                    const status = await statusResp.json();
+                    
+                    document.getElementById("export_progress_percent").innerText = `${status.percentage}%`;
+                    document.getElementById("export_progress_bar").style.width = `${status.percentage}%`;
+                    document.getElementById("export_progress_note").innerText = `Respaldando notas locales... (${status.current}/${status.total}) - ${status.current_note || ""}`;
+                    
+                    // Update advanced statistics dynamically in real-time
+                    if (status.elapsed_time !== undefined) {
+                        document.getElementById("export_stat_elapsed").innerText = `${status.elapsed_time.toFixed(1)}s`;
+                        document.getElementById("export_stat_avg").innerText = `${status.avg_time.toFixed(3)}s`;
+                        document.getElementById("export_stat_slowest").innerText = status.slowest_time > 0 ? `${status.slowest_note} (${status.slowest_time.toFixed(2)}s)` : "Ninguna (0.00s)";
+                    }
+                    
+                    if (!status.is_exporting) {
+                        clearInterval(progressPoller);
+                        document.getElementById("btn_export_notes").disabled = false;
+                        document.getElementById("export_progress_bar_container").style.display = "none";
+                        
+                        if (status.error) {
+                            addLogConsole("EXPORTADOR ERROR: " + status.error);
+                            alert("Fallo al exportar notas de Apple: " + status.error);
+                        } else {
+                            addLogConsole("EXPORTADOR JXA: Respaldo completado de forma segura.");
+                            // Small pop of confetti for local backup
+                            confetti({
+                                particleCount: 30,
+                                spread: 40,
+                                origin: { y: 0.6 }
+                            });
+                            loadNotesList();
+                            runDiagnostics();
+                        }
+                    }
+                }, 800);
+
+            } catch (err) {
+                document.getElementById("btn_export_notes").disabled = false;
+                addLogConsole("EXPORTADOR ERROR: " + err.message);
+            }
+        }
+
+        async function loadNotesList() {
+            try {
+                const response = await fetch("/api/notes/list");
+                const data = await response.json();
+                
+                if (data.exists) {
+                    allNotesCached = data.notes;
+                    renderNotesTable(allNotesCached);
+                }
+            } catch (err) {
+                console.error("Error al cargar lista de notas:", err);
+            }
+        }
+
+        function renderNotesTable(notes) {
+            const tableBody = document.getElementById("notes_table_body");
+            if (notes.length === 0) {
+                tableBody.innerHTML = `
+                    <div class="table-row" style="grid-template-columns: 1fr; text-align: center; color: var(--text-secondary);">
+                        <span>Ninguna nota coincide con tu búsqueda o no has escaneado aún.</span>
+                    </div>
+                `;
+                return;
+            }
+
+            tableBody.innerHTML = "";
+            notes.forEach(note => {
+                const row = document.createElement("div");
+                row.className = "table-row note-item";
+                row.id = `note_row_${note.id.replace(/[^a-zA-Z0-9]/g, "_")}`;
+                row.onclick = () => openNoteDrawer(note.id);
+
+                // Calculate attachment badge
+                const attCount = note.attachments ? note.attachments.length : 0;
+                const attText = attCount > 0 ? `<span class="attachment-badge">📎 ${attCount} archivo${attCount > 1 ? 's' : ''}</span>` : `<span style="color: var(--text-secondary);">--</span>`;
+
+                row.innerHTML = `
+                    <span style="font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary);">${note.title || 'Sin título'}</span>
+                    <span><span class="folder-tag">${note.folder || 'General'}</span></span>
+                    <span>${attText}</span>
+                    <span class="status-cell" id="note_status_cell_${note.id.replace(/[^a-zA-Z0-9]/g, "_")}">
+                        <span class="status-dot pendente"></span>
+                        <span style="color: var(--text-secondary)">Pendiente</span>
+                    </span>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        function filterNotesList() {
+            const query = document.getElementById("notes_search_input").value.toLowerCase();
+            const filtered = allNotesCached.filter(note => {
+                const titleMatch = (note.title || "").toLowerCase().includes(query);
+                const folderMatch = (note.folder || "").toLowerCase().includes(query);
+                return titleMatch || folderMatch;
+            });
+            renderNotesTable(filtered);
+            
+            // Reapply statuses of running state
+            updateNotesStatusesUI();
+        }
+
+        // 3. Note Viewer Drawer Control
+        async function openNoteDrawer(noteId) {
+            const drawer = document.getElementById("note_drawer");
+            const backdrop = document.getElementById("drawer_backdrop");
+            
+            document.getElementById("drawer_note_title").innerText = "Cargando...";
+            document.getElementById("drawer_note_folder").innerText = "-";
+            document.getElementById("drawer_note_created").innerText = "-";
+            document.getElementById("drawer_note_modified").innerText = "-";
+            document.getElementById("drawer_note_body").innerHTML = `
+                <div style="text-align: center; padding: 3rem 1.5rem; color: var(--text-secondary);">
+                    <div style="display:inline-block; animation: spin 1s linear infinite; font-size: 2rem; margin-bottom: 0.75rem;">⚙️</div>
+                    <p>Obteniendo cuerpo de la nota...</p>
+                </div>
+            `;
+            
+            // Add style for spinning if not present
+            if (!document.getElementById("spin_style_tag")) {
+                const style = document.createElement("style");
+                style.id = "spin_style_tag";
+                style.innerText = "@keyframes spin { 100% { transform: rotate(360deg); } }";
+                document.head.appendChild(style);
+            }
+            
+            // Open drawer UI animation
+            drawer.classList.add("open");
+            backdrop.classList.add("open");
+            
+            try {
+                const response = await fetch(`/api/notes/view/${encodeURIComponent(noteId)}`);
+                const note = await response.json();
+                
+                if (note.status === "success") {
+                    document.getElementById("drawer_note_title").innerText = note.title || "Nota sin título";
+                    document.getElementById("drawer_note_folder").innerText = note.folder || "General";
+                    
+                    // Format dates
+                    const createdStr = note.creationDate ? new Date(note.creationDate).toLocaleString('es-ES') : "Desconocida";
+                    const modifiedStr = note.modificationDate ? new Date(note.modificationDate).toLocaleString('es-ES') : "Desconocida";
+                    
+                    document.getElementById("drawer_note_created").innerText = createdStr;
+                    document.getElementById("drawer_note_modified").innerText = modifiedStr;
+                    
+                    // Set note body HTML
+                    document.getElementById("drawer_note_body").innerHTML = note.body || "<em>Nota vacía</em>";
+                } else {
+                    document.getElementById("drawer_note_title").innerText = "Error";
+                    document.getElementById("drawer_note_body").innerHTML = `<span style="color: var(--accent-rose)">Fallo al cargar la nota: ${note.message}</span>`;
+                }
+            } catch (err) {
+                document.getElementById("drawer_note_title").innerText = "Error";
+                document.getElementById("drawer_note_body").innerHTML = `<span style="color: var(--accent-rose)">Fallo al conectar con el servidor: ${err.message}</span>`;
+            }
+        }
+        
+        function closeNoteDrawer() {
+            document.getElementById("note_drawer").classList.remove("open");
+            document.getElementById("drawer_backdrop").classList.remove("open");
+        }
+
+        // 4. Migration Execution
+        async function startMigration() {
+            wasSuccessOverlayShown = false;
+            const folderName = document.getElementById("drive_folder_input").value.trim() || "exports";
+            
+            try {
+                // High-energy burst of confetti on initiation!
+                confetti({
+                    particleCount: 150,
+                    spread: 80,
+                    origin: { y: 0.6 },
+                    colors: ['#06b6d4', '#a855f7', '#10b981']
+                });
+
+                document.getElementById("btn_start_migrate").style.display = "none";
+                document.getElementById("btn_pause_migrate").style.display = "inline-flex";
+                
+                const response = await fetch("/api/migrate/start", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ target_folder_name: folderName })
+                });
+                
+                const data = await response.json();
+                if (data.status === "started") {
+                    addLogConsole("MIGRACIÓN: Proceso de conversión local iniciado con éxito.");
+                }
+            } catch (err) {
+                addLogConsole("MIGRACIÓN ERROR: " + err.message);
+            }
+        }
+
+        async function pauseMigration() {
+            try {
+                const response = await fetch("/api/migrate/pause", { method: "POST" });
+                const data = await response.json();
+                if (data.status === "paused") {
+                    document.getElementById("btn_start_migrate").style.display = "inline-flex";
+                    document.getElementById("btn_pause_migrate").style.display = "none";
+                    addLogConsole("MIGRACIÓN: Detenida de forma segura.");
+                }
+            } catch (err) {
+                addLogConsole("MIGRACIÓN ERROR: " + err.message);
+            }
+        }
+
+        async function resetMigration() {
+            if (!confirm("¿Estás seguro de que quieres restablecer el progreso a cero? Esto borrará el registro de migración local, pero no eliminará tus archivos Markdown ya convertidos en tu Mac.")) {
+                return;
+            }
+            wasSuccessOverlayShown = false;
+
+            try {
+                const response = await fetch("/api/migrate/reset", { method: "POST" });
+                const data = await response.json();
+                if (data.status === "reset") {
+                    document.getElementById("btn_start_migrate").style.display = "inline-flex";
+                    document.getElementById("btn_pause_migrate").style.display = "none";
+                    addLogConsole("MIGRACIÓN: Progreso local restablecido a cero.");
+                    startPollingMigrationStatus();
+                }
+            } catch (err) {
+                addLogConsole("MIGRACIÓN ERROR: " + err.message);
+            }
+        }
+
+        // 5. Polling Migration Status
+        let lastLoggedIndex = 0;
+        let globalMigrationStatus = null;
+
+        function startPollingMigrationStatus() {
+            if (pollingInterval) clearInterval(pollingInterval);
+            
+            pollingInterval = setInterval(async () => {
+                try {
+                    const response = await fetch("/api/migrate/status");
+                    const status = await response.json();
+                    
+                    globalMigrationStatus = status;
+                    isMigrationRunning = status.is_running;
+
+                    // Update radial charts
+                    updateRadialChart("notes_chart", status.migrated_notes_count, status.total_notes, "notes_progress_circle", "notes_progress_percent_txt", "notes_chart_details");
+                    updateRadialChart("attachments_chart", status.uploaded_attachments_count, status.total_attachments, "attachments_progress_circle", "attachments_progress_percent_txt", "attachments_chart_details");
+
+                    // Update button visibilities
+                    const btnStart = document.getElementById("btn_start_migrate");
+                    const btnPause = document.getElementById("btn_pause_migrate");
+                    const consoleDot = document.getElementById("console_running_dot");
+
+                    if (status.is_running) {
+                        btnStart.style.display = "none";
+                        btnPause.style.display = "inline-flex";
+                        consoleDot.className = "console-dot green";
+                    } else {
+                        btnStart.style.display = "inline-flex";
+                        btnPause.style.display = "none";
+                        consoleDot.className = "console-dot";
+                    }
+
+                    // Update status bar text
+                    document.getElementById("migration_progress_text").innerText = status.is_complete ? 
+                        "¡Completado!" : (status.is_running ? "Migrando..." : "Listo para iniciar");
+
+                    // Render Logs to console box
+                    const consoleLogs = document.getElementById("console_logs_box");
+                    if (status.logs && status.logs.length > 0) {
+                        consoleLogs.innerHTML = "";
+                        status.logs.forEach(log => {
+                            const entry = document.createElement("div");
+                            entry.innerText = log;
+                            consoleLogs.appendChild(entry);
+                        });
+                        // Auto scroll
+                        consoleLogs.scrollTop = consoleLogs.scrollHeight;
+                    }
+
+                    // Reapply table statuses
+                    updateNotesStatusesUI();
+
+                    // Check if complete and trigger storm
+                    if (status.is_complete && !status.is_running && !wasSuccessOverlayShown && !document.getElementById("success_overlay_panel").classList.contains("active")) {
+                        wasSuccessOverlayShown = true;
+                        showSuccessOverlay(status);
+                    }
+
+                } catch (err) {
+                    console.error("Error al sondear estado de migración:", err);
+                }
+            }, 1000);
+        }
+
+        function updateRadialChart(containerId, current, total, circleId, textId, detailsId) {
+            const percent = total > 0 ? Math.round((current / total) * 100) : 0;
+            
+            // Circle dash offset formula: 314 is 100% (perimeter of cx=60, cy=60, r=50 circle)
+            const perimeter = 314;
+            const offset = perimeter - (percent / 100) * perimeter;
+            
+            document.getElementById(circleId).style.strokeDashoffset = offset;
+            document.getElementById(textId).innerText = `${percent}%`;
+            document.getElementById(detailsId).innerText = `${current} / ${total}`;
+        }
+
+        function updateNotesStatusesUI() {
+            if (!globalMigrationStatus) return;
+
+            Object.keys(globalMigrationStatus.notes).forEach(noteId => {
+                const safeId = noteId.replace(/[^a-zA-Z0-9]/g, "_");
+                const statusCell = document.getElementById(`note_status_cell_${safeId}`);
+                if (statusCell) {
+                    const noteInfo = globalMigrationStatus.notes[noteId];
+                    if (noteInfo.status === "migrated") {
+                        const docLink = noteInfo.google_doc_link ? `<a href="${noteInfo.google_doc_link}" target="_blank" style="color: var(--accent-emerald); font-weight:600; text-decoration:underline;">Migrado ✓</a>` : `<span style="color: var(--accent-emerald); font-weight:600;">Migrado ✓</span>`;
+                        statusCell.innerHTML = `
+                            <span class="status-dot migrado"></span>
+                            ${docLink}
+                        `;
+                    } else if (noteInfo.status === "failed") {
+                        statusCell.innerHTML = `
+                            <span class="status-dot pendente" style="background: var(--accent-rose);"></span>
+                            <span style="color: var(--accent-rose); font-weight:600;">Error 𐄂</span>
+                        `;
+                    }
+                }
+            });
+
+            // Mark running note
+            if (isMigrationRunning && globalMigrationStatus.current_action) {
+                // Parse current note name from current_action log
+                const match = globalMigrationStatus.current_action.match(/Procesando \(\d+\/\d+\): '(.+)'/);
+                if (match && match[1]) {
+                    const currentTitle = match[1];
+                    // Look through notes list
+                    allNotesCached.forEach(note => {
+                        if (note.title === currentTitle) {
+                            const safeId = note.id.replace(/[^a-zA-Z0-9]/g, "_");
+                            const cell = document.getElementById(`note_status_cell_${safeId}`);
+                            if (cell && !cell.innerHTML.includes("migrado")) {
+                                cell.innerHTML = `
+                                    <span class="status-dot migrando"></span>
+                                    <span style="color: var(--accent-cyan); font-weight:600;">Migrando...</span>
+                                `;
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        // Complete Screen Details & Confetti Storm
+        let confettiInterval = null;
+
+        function showSuccessOverlay(status) {
+            document.getElementById("success_overlay_panel").classList.add("active");
+            document.getElementById("success_overlay_summary").innerHTML = `
+                ¡Tus notas se han migrado exitosamente!<br><br>
+                <b>📝 Notas creadas como Google Docs (en orden cronológico):</b> ${status.migrated_notes_count}<br>
+                <b>📎 Archivos adjuntos subidos a Drive (en subdirectorio Adjuntos):</b> ${status.uploaded_attachments_count}
+            `;
+            
+            // Continuous Confetti Storm!
+            const duration = 15 * 1000;
+            const animationEnd = Date.now() + duration;
+            const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 110 };
+
+            function randomInRange(min, max) {
+                return Math.random() * (max - min) + min;
+            }
+
+            confettiInterval = setInterval(function() {
+                const timeLeft = animationEnd - Date.now();
+
+                if (timeLeft <= 0) {
+                    return clearInterval(confettiInterval);
+                }
+
+                const particleCount = 50 * (timeLeft / duration);
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+
+        function closeSuccessOverlay() {
+            wasSuccessOverlayShown = true;
+            document.getElementById("success_overlay_panel").classList.remove("active");
+            if (confettiInterval) clearInterval(confettiInterval);
+        }
+
+        // Terminal Console Log Logger Helper
+        function addLogConsole(msg) {
+            const consoleLogs = document.getElementById("console_logs_box");
+            if (!consoleLogs) return;
+            const timestamp = new Date().toLocaleTimeString();
+            const div = document.createElement("div");
+            div.innerText = `[${timestamp}] ${msg}`;
+            consoleLogs.appendChild(div);
+            consoleLogs.scrollTop = consoleLogs.scrollHeight;
+        }
+    </script>
+</body>
+</html>
